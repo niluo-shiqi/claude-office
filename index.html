@@ -39,7 +39,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;margin:8px 0 0}#card dt{color:var(--soft)}#card dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #card ol{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:2px solid var(--line)}#card li{display:grid;grid-template-columns:auto 1fr;gap:8px}#card li span{color:var(--soft)}#card li div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gpu{font-size:12px;color:var(--soft);border-top:2px solid var(--line);padding-top:14px}
-.bar{height:8px;background:#1d1520;margin:5px 0 9px}.bar i{display:block;height:100%;background:var(--sage)}
+.bar{height:8px;background:#1d1520;margin:5px 0 9px}.bar i{display:block;height:100%;background:var(--sage)}.bar .high{background:var(--gold)}.bar .full{background:var(--clay)}
 #foot{margin-top:auto;font-size:12px;color:var(--soft)}#foot a{color:var(--gold)}
 @media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:56% 44%}aside{border-left:0;border-top:2px solid var(--line)}}
 </style>
@@ -203,7 +203,7 @@ function build(n){
 }
 /* ---------- actors ---------- */
 const SCARF=['#5f86c4','#7fae74','#d667a0','#f0c256','#8d72c9','#54b0ab','#d5544c','#efe6d6'];
-let actors=[],gpu=null,picked=null,agents=[];
+let actors=[],gpu=null,limits=[],picked=null,agents=[];
 /* Remembered in this browser: each agent's look, and which finished work has been seen. */
 const store=(k,v)=>{if(DEMO)return v===undefined?null:v;try{if(v===undefined)return JSON.parse(localStorage.getItem('office.'+k));localStorage.setItem('office.'+k,JSON.stringify(v))}catch{}return null};
 let looks=store('looks')||{},seen=store('seen');
@@ -631,8 +631,10 @@ function panel(){
       r.b.onclick=()=>pick(a.id);rows.set(a.id,r)}
     r.li.className=(a.parent?'sub ':'')+a.status+(a.unread?' unread':'');r.b.setAttribute('aria-pressed',picked===a.id);r.sw.style.background=colorOf(a);
     r.n.textContent=a.name;r.b.title=a.name;const[what,when]=line(a);r.d.children[0].textContent=what;r.d.children[0].title=what;r.d.children[1].textContent=when;if(list.children[i]!==r.li)list.insertBefore(r.li,list.children[i]||null)});
-  const G=document.getElementById('gpu');G.hidden=!gpu;
-  if(gpu){G.replaceChildren();const bar=(l,p)=>{G.append(el('div','',l));const b=el('div','bar'),i=el('i');i.style.width=p+'%';b.append(i);G.append(b)};
+  const G=document.getElementById('gpu');G.hidden=!gpu&&!limits.length;G.replaceChildren();
+  const bar=(l,p,c)=>{G.append(el('div','',l));const b=el('div','bar'),i=el('i',c);i.style.width=Math.min(p,100)+'%';b.append(i);G.append(b)};
+  for(const w of limits)bar(`${w.name} ${w.used}%${w.resets?' · resets '+clock(w.resets):''}`,w.used,w.used>=90?'full':w.used>=75?'high':'');
+  if(gpu){
     bar(`GPU ${gpu.util}% · ${gpu.temp}°C`,gpu.util);bar(`Memory ${(gpu.used/1024).toFixed(1)} / ${(gpu.total/1024).toFixed(1)} GB`,gpu.used/gpu.total*100)}
   card();
 }
@@ -674,7 +676,7 @@ const T0=Date.now()/1000;
 const cast=CAST.map(([id,p,name],i)=>({id,parent:p||null,name,k:i,started:i,project:['website','recipes','knitting'][id.charCodeAt(0)-97],model:p?'Sonnet 5.6':'Opus 5.6'}));
 seen=DEMO?{}:seen;
 function demo(){const n=Math.floor(performance.now()/1000);
-  gpu={name:'Demo GPU',util:72+n%9,used:17800,total:23028,temp:64};
+  gpu={name:'Demo GPU',util:72+n%9,used:17800,total:23028,temp:64};limits=[{name:'5 hours',used:42,resets:T0+7800},{name:'Weekly',used:78,resets:T0+3*86400}];
   sync(cast.map((c,i)=>{const s=Math.floor((n+i*5)/(13+i%4)),r=rnd(s*3.7+i*11),x=(s+i)%2?ACTS[rnd(s*5+i)<.6?0:5]:ACTS[1+Math.floor(rnd(s+i*7.3)*(ACTS.length-1))];
     const o={...c,since:Math.round(T0-60*(i*7%23)),tools:12+i*9+s,context:42000+i*13000,written:3000+i*2100,steps:ACTS.slice(0,5).map((x,j)=>({at:T0-300+j*60,text:x[1]}))};
     if(i===8)return{...o,status:'idle',finished:true,station:'lounge',doing:'Resting'};
@@ -684,7 +686,7 @@ function demo(){const n=Math.floor(performance.now()/1000);
 let busy=false;
 async function poll(){
   if(busy)return;busy=true;
-  try{if(DEMO)demo();else{const r=await fetch('/api/state');if(!r.ok)throw Error(r.status);const s=await r.json();gpu=s.gpu;sync(s.agents,s.now)}}
+  try{if(DEMO)demo();else{const r=await fetch('/api/state');if(!r.ok)throw Error(r.status);const s=await r.json();gpu=s.gpu;limits=s.limits||[];sync(s.agents,s.now)}}
   catch(e){console.error(e);document.getElementById('sum').textContent='Offline. Restart office.py.'}
   busy=false;
 }

@@ -277,7 +277,23 @@ class Office:
                 if a["id"] in busy and a["status"] == "idle":
                     a.update(status="waiting", doing="Waiting for helpers", station="desk", finished=False)
             agents.sort(key=lambda a: (a["parent"] or a["id"], a["parent"] is not None, a["id"]))
-            return {"now": now, "agents": agents, "gpu": self.gpu(now)}
+            return {"now": now, "agents": agents, "gpu": self.gpu(now), "limits": self.limits(now)}
+
+    @staticmethod
+    def limits(now):
+        """Plan limits, as last saved by the add-on in mod/. Empty without it."""
+        try:
+            saved = {w["kind"]: w for w in json.loads((CLAUDE / "office-limits.json").read_text(encoding="utf-8"))}
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+        found = []
+        for kind, name in (("five_hour", "5 hours"), ("seven_day", "Weekly")):
+            window = saved.get(kind, {})
+            used, resets = window.get("percentUsed"), parse_time(window.get("resetsAt"))
+            if isinstance(used, (int, float)) and resets:
+                over = resets <= now    # the window has started afresh since it was saved
+                found.append({"name": name, "used": 0 if over else round(used), "resets": None if over else round(resets)})
+        return found if any(w["resets"] for w in found) else []
 
     @staticmethod
     def agent(log, live, now):

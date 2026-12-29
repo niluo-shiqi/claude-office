@@ -41,6 +41,15 @@ Small Claudes are subagents. Click anyone for details, and the bell turns on ale
 
 It's all pretend. Your sessions never notice.
 
+## Usage limits
+
+To see your 5-hour and weekly limits, add the small plugin in `mod/`:
+
+- **Desktop app:** + next to the message box, Plugins, Add marketplace, `niluo-shiqi/claude-office`, then add `office-limits`
+- **Terminal:** `/plugin install office-limits --marketplace niluo-shiqi/claude-office`
+
+It saves two percentages and their reset times to `~/.claude/office-limits.json`, and nothing else. The bars appear after your next message.
+
 ## Privacy
 
 It only reads your local Claude Code logs, and only answers to your own computer. Nothing is uploaded. The page does show session names, file names and short step descriptions, so check before you share a screenshot, or use the demo.

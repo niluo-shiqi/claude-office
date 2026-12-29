@@ -56,6 +56,14 @@ assert office.running(os.getpid()) and not office.running(2**22-3)
 assert office.model_name('claude-sonnet-4-20250514')=='Sonnet 4' and office.model_name('<synthetic>') is None
 assert office.project_name('/x/scratch-2026-01-01-abc123') is None
 
+# --- plan limits ---
+def lim(x):(d/'office-limits.json').write_text(x if isinstance(x,str) else json.dumps(x));return o.state()['limits']
+W=lambda k,p,ago:{'kind':k,'percentUsed':p,'resetsAt':ts(ago)}
+assert o.state()['limits']==[]                                       # no add-on, no bars
+two=lim([W('seven_day',41.6,-9000),W('five_hour',6,-600)]);assert [(x['name'],x['used']) for x in two]==[('5 hours',6),('Weekly',42)] and near(two[0]['resets'],-600)
+assert [(x['used'],x['resets'] is None) for x in lim([W('five_hour',90,60),W('seven_day',7,-9000)])]==[(0,True),(7,False)]   # has reset since
+for bad in('','{',[],{},[1],[W('five_hour',90,60)],[{'kind':'five_hour','percentUsed':None,'resetsAt':5}]):assert lim(bad)==[],bad
+
 # --- the server itself: this computer only, nothing but the page and the state ---
 import http.client,threading
 from http.server import ThreadingHTTPServer
