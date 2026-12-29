@@ -1,0 +1,7 @@
+{
+  "name": "claude-office",
+  "owner": { "name": "The Claude Office contributors" },
+  "plugins": [
+    { "name": "office-limits", "source": "./mod", "description": "Saves your 5-hour and weekly usage percentages for the Claude Office dashboard" }
+  ]
+}
